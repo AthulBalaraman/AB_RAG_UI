@@ -89,6 +89,20 @@ export async function ingestDocument(payload: IngestPayload): Promise<IngestResp
   return res.json();
 }
 
+export async function uploadDocument(file: File, sourceName: string): Promise<{status: string; filename: string}> {
+  const { ingestionUrl } = getApiConfig();
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("source_name", sourceName);
+  
+  const res = await fetch(`${ingestionUrl}/upload`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+  return res.json();
+}
+
 // ── Chat Service ──
 
 export interface ChatPayload {

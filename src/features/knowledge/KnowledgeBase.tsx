@@ -13,17 +13,14 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import {
   connectSource,
-  ingestDocument,
+  uploadDocument,
   getSavedSources,
   saveSource,
+  getApiConfig,
   type TrackedSource,
 } from "@/lib/api";
 
-const defaultSources: TrackedSource[] = [
-  { id: "default-1", name: "Sales Database", type: "Postgres", status: "connected", docs: 1243, createdAt: Date.now() },
-  { id: "default-2", name: "API Documentation", type: "File Upload", status: "connected", docs: 89, createdAt: Date.now() },
-  { id: "default-3", name: "Marketing Analytics", type: "MongoDB", status: "syncing", docs: 567, createdAt: Date.now() },
-];
+const defaultSources: TrackedSource[] = [];
 
 const connectorTabs = [
   { id: "postgres", label: "Postgres", icon: Database },
@@ -77,7 +74,29 @@ export default function KnowledgeBase() {
   useEffect(() => {
     const saved = getSavedSources();
     setSources(saved.length > 0 ? saved : defaultSources);
-  }, []);
+
+    // Setup SSE listener for real-time CDC updates
+    const { ingestionUrl } = getApiConfig();
+    const eventSource = new EventSource(`${ingestionUrl}/status/stream`);
+    
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.status !== "heartbeat") {
+          toast({
+            title: "CDC Update",
+            description: data.message || "Knowledge Base updated.",
+          });
+        }
+      } catch (e) {
+        console.error("Failed to parse SSE message", e);
+      }
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [toast]);
 
   const fields = activeTab === "postgres" ? postgresFields : activeTab === "mongo" ? mongoFields : fileFields;
 
@@ -96,12 +115,7 @@ export default function KnowledgeBase() {
         }
         const sourceName = formData.source || `file_upload_${Date.now()}`;
         for (const file of selectedFiles) {
-          const text = await file.text();
-          await ingestDocument({
-            source: sourceName,
-            content: text,
-            metadata: { filename: file.name, type: file.type, size: String(file.size) },
-          });
+          await uploadDocument(file, sourceName);
         }
         const newSource: TrackedSource = {
           id: `src_${Date.now()}`,
@@ -113,7 +127,7 @@ export default function KnowledgeBase() {
         };
         saveSource(newSource);
         setSources((prev) => [...prev, newSource]);
-        toast({ title: "Files ingested", description: `${selectedFiles.length} file(s) queued for processing.` });
+        toast({ title: "Files ingested", description: `${selectedFiles.length} file(s) queued for processing via Document AI.` });
       } else {
         const sourceName = formData.name || `source_${Date.now()}`;
         const connectionDetails: Record<string, string | number> = {};
@@ -149,7 +163,7 @@ export default function KnowledgeBase() {
         setSources((prev) => [...prev, newSource]);
         toast({
           title: "Connection started",
-          description: `"${sourceName}" is being ingested. This may take a few minutes.`,
+          description: `"${sourceName}" CDC stream is connected. Real-time sync starting.`,
         });
       }
 
