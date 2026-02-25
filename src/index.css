@@ -1,0 +1,144 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 47% 3%;
+    --foreground: 210 40% 96%;
+
+    --card: 217 33% 8%;
+    --card-foreground: 210 40% 96%;
+
+    --popover: 217 33% 8%;
+    --popover-foreground: 210 40% 96%;
+
+    --primary: 330 81% 60%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 263 70% 58%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 217 33% 14%;
+    --muted-foreground: 215 20% 55%;
+
+    --accent: 263 70% 58%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 217 33% 18%;
+    --input: 217 33% 14%;
+    --ring: 330 81% 60%;
+
+    --radius: 0.75rem;
+
+    --void: 222 47% 3%;
+    --surface: 217 33% 8%;
+    --neon-pink: 330 81% 60%;
+    --neon-violet: 263 70% 58%;
+    --neon-cyan: 190 90% 50%;
+
+    --sidebar-background: 222 47% 4%;
+    --sidebar-foreground: 210 40% 85%;
+    --sidebar-primary: 330 81% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 263 70% 58%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 217 33% 14%;
+    --sidebar-ring: 330 81% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  ::selection {
+    background: hsl(330 81% 60% / 0.3);
+  }
+}
+
+@layer components {
+  .glow-border {
+    background: linear-gradient(hsl(var(--surface)), hsl(var(--surface))) padding-box,
+                linear-gradient(135deg, hsl(var(--neon-pink)), hsl(var(--neon-violet))) border-box;
+    border: 1.5px solid transparent;
+  }
+
+  .glow-border-hover:hover {
+    box-shadow: 0 0 20px hsl(var(--neon-pink) / 0.2),
+                0 0 40px hsl(var(--neon-violet) / 0.1);
+  }
+
+  .neon-text {
+    background: linear-gradient(135deg, hsl(var(--neon-pink)), hsl(var(--neon-violet)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .neon-glow {
+    text-shadow: 0 0 10px hsl(var(--neon-pink) / 0.5),
+                 0 0 30px hsl(var(--neon-pink) / 0.3),
+                 0 0 60px hsl(var(--neon-violet) / 0.2);
+  }
+
+  .glass {
+    @apply backdrop-blur-xl;
+    background: hsl(var(--void) / 0.6);
+    border: 1px solid hsl(var(--border) / 0.5);
+  }
+
+  .glass-card {
+    @apply backdrop-blur-md rounded-xl;
+    background: hsl(var(--surface) / 0.7);
+    border: 1px solid hsl(var(--border) / 0.4);
+  }
+
+  @keyframes gradient-rotate {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .grid-bg {
+    background-image:
+      linear-gradient(hsl(var(--border) / 0.15) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.15) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .hero-gradient {
+    background: radial-gradient(ellipse at 50% 0%, hsl(var(--neon-pink) / 0.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 50%, hsl(var(--neon-violet) / 0.1) 0%, transparent 50%);
+  }
+}
+
+@layer utilities {
+  .text-glow-pink {
+    text-shadow: 0 0 8px hsl(var(--neon-pink) / 0.6);
+  }
+
+  .text-glow-violet {
+    text-shadow: 0 0 8px hsl(var(--neon-violet) / 0.6);
+  }
+
+  .shadow-neon-pink {
+    box-shadow: 0 0 15px hsl(var(--neon-pink) / 0.3),
+                0 0 30px hsl(var(--neon-pink) / 0.15);
+  }
+
+  .shadow-neon-violet {
+    box-shadow: 0 0 15px hsl(var(--neon-violet) / 0.3),
+                0 0 30px hsl(var(--neon-violet) / 0.15);
+  }
+}
