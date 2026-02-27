@@ -4,11 +4,13 @@ WORKDIR /app
 
 # Install dependencies
 COPY package.json package-lock.json* bun.lockb* ./
+
 # Use bun if lockfile exists, otherwise npm
-RUN if [ -f bun.lockb ]; then 
-        npm install -g bun && bun install; 
-    else 
-        npm install; 
+# Note the backslashes (\) for multi-line shell commands
+RUN if [ -f bun.lockb ]; then \
+        npm install -g bun && bun install; \
+    else \
+        npm install; \
     fi
 
 COPY . .
