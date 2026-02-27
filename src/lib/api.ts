@@ -89,7 +89,7 @@ export async function ingestDocument(payload: IngestPayload): Promise<IngestResp
   return res.json();
 }
 
-export async function uploadDocument(file: File, sourceName: string): Promise<{status: string; filename: string}> {
+export async function uploadDocument(file: File, sourceName: string): Promise<{status: string; filename: string; url?: string}> {
   const { ingestionUrl } = getApiConfig();
   const formData = new FormData();
   formData.append("file", file);
@@ -149,6 +149,7 @@ export interface TrackedSource {
   status: "connected" | "syncing" | "error";
   docs: number;
   createdAt: number;
+  fileUrl?: string;
 }
 
 export function getSavedSources(): TrackedSource[] {

@@ -113,21 +113,29 @@ export default function KnowledgeBase() {
           toast({ title: "No files selected", variant: "destructive" });
           return;
         }
-        const sourceName = formData.source || `file_upload_${Date.now()}`;
+        
+        const { ingestionUrl } = getApiConfig();
+        const newSources: TrackedSource[] = [];
+        
         for (const file of selectedFiles) {
-          await uploadDocument(file, sourceName);
+          const res = await uploadDocument(file, file.name);
+          const newSource: TrackedSource = {
+            id: `src_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+            name: file.name,
+            type: "File Upload",
+            status: "connected",
+            docs: 1,
+            createdAt: Date.now(),
+            fileUrl: res.url ? `${ingestionUrl}${res.url}` : undefined,
+          };
+          newSources.push(newSource);
         }
-        const newSource: TrackedSource = {
-          id: `src_${Date.now()}`,
-          name: sourceName,
-          type: "File Upload",
-          status: "connected",
-          docs: selectedFiles.length,
-          createdAt: Date.now(),
-        };
-        saveSource(newSource);
-        setSources((prev) => [...prev, newSource]);
-        toast({ title: "Files ingested", description: `${selectedFiles.length} file(s) queued for processing via Document AI.` });
+        
+        for (const ns of newSources) {
+          saveSource(ns);
+        }
+        setSources((prev) => [...prev, ...newSources]);
+        toast({ title: "Files ingested", description: `${selectedFiles.length} file(s) queued for processing.` });
       } else {
         const sourceName = formData.name || `source_${Date.now()}`;
         const connectionDetails: Record<string, string | number> = {};
@@ -183,6 +191,7 @@ export default function KnowledgeBase() {
       <SourceDetailView
         sourceName={selectedSource.name}
         sourceType={selectedSource.type as "Postgres" | "MongoDB" | "File Upload"}
+        fileUrl={selectedSource.fileUrl}
         onBack={() => setSelectedSource(null)}
       />
     );
