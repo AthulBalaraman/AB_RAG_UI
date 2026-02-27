@@ -89,11 +89,14 @@ export async function ingestDocument(payload: IngestPayload): Promise<IngestResp
   return res.json();
 }
 
-export async function uploadDocument(file: File, sourceName: string): Promise<{status: string; filename: string; url?: string}> {
+export async function uploadDocument(file: File, sourceName: string, sourceId?: string): Promise<{status: string; filename: string; url?: string}> {
   const { ingestionUrl } = getApiConfig();
   const formData = new FormData();
   formData.append("file", file);
   formData.append("source_name", sourceName);
+  if (sourceId) {
+    formData.append("source_id", sourceId);
+  }
   
   const res = await fetch(`${ingestionUrl}/upload`, {
     method: "POST",
@@ -138,39 +141,53 @@ export async function sendChatMessage(
   return res.json();
 }
 
-// ── Sources (local tracking) ──
-
-const SOURCES_KEY = "ab_rag_sources";
+// ── Sources (backend tracking) ──
 
 export interface TrackedSource {
   id: string;
   name: string;
   type: "Postgres" | "MongoDB" | "File Upload";
-  status: "connected" | "syncing" | "error";
+  status: "connected" | "syncing" | "error" | "processing";
   docs: number;
   createdAt: number;
   fileUrl?: string;
 }
 
-export function getSavedSources(): TrackedSource[] {
+export async function getSavedSources(): Promise<TrackedSource[]> {
+  const { ingestionUrl } = getApiConfig();
   try {
-    return JSON.parse(localStorage.getItem(SOURCES_KEY) || "[]");
-  } catch {
-    return [];
+    const res = await fetch(`${ingestionUrl}/sources`);
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (e) {
+    console.error("Failed to load sources from backend", e);
+  }
+  return [];
+}
+
+export async function saveSource(source: TrackedSource): Promise<void> {
+  const { ingestionUrl } = getApiConfig();
+  try {
+    await fetch(`${ingestionUrl}/sources`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(source),
+    });
+  } catch (e) {
+    console.error("Failed to save source", e);
   }
 }
 
-export function saveSource(source: TrackedSource) {
-  const sources = getSavedSources();
-  sources.push(source);
-  localStorage.setItem(SOURCES_KEY, JSON.stringify(sources));
-}
-
-export function updateSourceStatus(id: string, status: TrackedSource["status"]) {
-  const sources = getSavedSources();
-  const idx = sources.findIndex((s) => s.id === id);
-  if (idx !== -1) {
-    sources[idx].status = status;
-    localStorage.setItem(SOURCES_KEY, JSON.stringify(sources));
+export async function updateSourceStatus(id: string, status: TrackedSource["status"]): Promise<void> {
+  const { ingestionUrl } = getApiConfig();
+  try {
+    await fetch(`${ingestionUrl}/sources/${id}/status`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+  } catch (e) {
+    console.error("Failed to update source status", e);
   }
 }

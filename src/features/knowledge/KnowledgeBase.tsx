@@ -72,8 +72,11 @@ export default function KnowledgeBase() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const saved = getSavedSources();
-    setSources(saved.length > 0 ? saved : defaultSources);
+    async function loadSources() {
+      const saved = await getSavedSources();
+      setSources(saved.length > 0 ? saved : defaultSources);
+    }
+    loadSources();
 
     // Setup SSE listener for real-time CDC updates
     const { ingestionUrl } = getApiConfig();
@@ -84,9 +87,13 @@ export default function KnowledgeBase() {
         const data = JSON.parse(event.data);
         if (data.status !== "heartbeat") {
           toast({
-            title: "CDC Update",
+            title: data.status === "processing" ? "Processing" : data.status === "connected" ? "Connected" : "Update",
             description: data.message || "Knowledge Base updated.",
           });
+          
+          if (data.source_id) {
+            setSources((prev) => prev.map(s => s.id === data.source_id ? { ...s, status: data.status } : s));
+          }
         }
       } catch (e) {
         console.error("Failed to parse SSE message", e);
@@ -118,12 +125,13 @@ export default function KnowledgeBase() {
         const newSources: TrackedSource[] = [];
         
         for (const file of selectedFiles) {
-          const res = await uploadDocument(file, file.name);
+          const sourceId = `src_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+          const res = await uploadDocument(file, file.name, sourceId);
           const newSource: TrackedSource = {
-            id: `src_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+            id: sourceId,
             name: file.name,
             type: "File Upload",
-            status: "connected",
+            status: "processing",
             docs: 1,
             createdAt: Date.now(),
             fileUrl: res.url ? `${ingestionUrl}${res.url}` : undefined,
@@ -132,12 +140,13 @@ export default function KnowledgeBase() {
         }
         
         for (const ns of newSources) {
-          saveSource(ns);
+          await saveSource(ns);
         }
         setSources((prev) => [...prev, ...newSources]);
         toast({ title: "Files ingested", description: `${selectedFiles.length} file(s) queued for processing.` });
       } else {
         const sourceName = formData.name || `source_${Date.now()}`;
+        const sourceId = `src_${sourceName}`;
         const connectionDetails: Record<string, string | number> = {};
 
         if (activeTab === "postgres") {
@@ -153,22 +162,23 @@ export default function KnowledgeBase() {
           connectionDetails.collection = formData.collection || "";
         }
 
-        await connectSource({
-          type: activeTab as "postgres" | "mongo",
-          name: sourceName,
-          connection_details: connectionDetails,
-        });
-
         const newSource: TrackedSource = {
-          id: `src_${Date.now()}`,
+          id: sourceId,
           name: sourceName,
           type: activeTab === "postgres" ? "Postgres" : "MongoDB",
           status: "syncing",
           docs: 0,
           createdAt: Date.now(),
         };
-        saveSource(newSource);
+        await saveSource(newSource);
         setSources((prev) => [...prev, newSource]);
+
+        await connectSource({
+          type: activeTab as "postgres" | "mongo",
+          name: sourceName,
+          connection_details: connectionDetails,
+        });
+
         toast({
           title: "Connection started",
           description: `"${sourceName}" CDC stream is connected. Real-time sync starting.`,
@@ -411,6 +421,11 @@ export default function KnowledgeBase() {
                         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-destructive/10 border border-destructive/20">
                           <AlertCircle className="h-3.5 w-3.5 text-destructive" />
                           <span className="text-[10px] font-mono font-medium text-destructive uppercase tracking-wider">Error</span>
+                        </div>
+                      ) : source.status === "processing" ? (
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neon-violet/10 border border-neon-violet/20">
+                          <Loader2 className="h-3.5 w-3.5 text-neon-violet animate-spin" />
+                          <span className="text-[10px] font-mono font-medium text-neon-violet uppercase tracking-wider">Processing</span>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neon-violet/10 border border-neon-violet/20">
