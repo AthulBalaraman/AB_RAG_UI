@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Settings as SettingsIcon, User, Key, Bell, Activity, Server, Save, Check } from "lucide-react";
+import { Settings as SettingsIcon, User, Key, Bell, Activity, Server, Save, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getApiConfig, saveApiConfig, type ApiConfig } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +17,7 @@ const settingsCards = [
 export default function SettingsPage() {
   const [config, setConfig] = useState<ApiConfig>(getApiConfig());
   const [saved, setSaved] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const { toast } = useToast();
 
   const handleSave = () => {
@@ -24,6 +25,36 @@ export default function SettingsPage() {
     setSaved(true);
     toast({ title: "Settings saved", description: "API endpoints updated successfully." });
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleClearData = async () => {
+    if (!confirm("Are you sure you want to delete ALL data? This action cannot be undone and will clear Vector DB, Graph DB, Redis cache, and uploaded files.")) {
+      return;
+    }
+    
+    setClearing(true);
+    try {
+      const response = await fetch(`${config.ingestionUrl}/clear-data`, {
+        method: 'POST',
+      });
+      
+      if (!response.ok) throw new Error("Failed to clear data");
+      
+      toast({ 
+        title: "System Reset Successful", 
+        description: "All databases and uploaded files have been cleared.",
+        variant: "default" 
+      });
+    } catch (error) {
+      toast({ 
+        title: "Error", 
+        description: "Failed to clear system data. Check console for details.",
+        variant: "destructive" 
+      });
+      console.error(error);
+    } finally {
+      setClearing(false);
+    }
   };
 
   return (
@@ -109,6 +140,46 @@ export default function SettingsPage() {
         </div>
       </motion.div>
 
+      {/* Danger Zone */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="group relative rounded-2xl overflow-hidden border border-red-500/20"
+      >
+        <div className="relative rounded-2xl p-6 bg-red-950/10 m-[1.5px] overflow-hidden">
+          <div className="relative z-10 space-y-5">
+            <div className="flex items-center gap-3 mb-2">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center bg-red-500/10 border border-red-500/20"
+              >
+                <Trash2 className="h-5 w-5 text-red-500" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-red-500 text-lg">Danger Zone</h3>
+                <p className="text-xs text-muted-foreground">Irreversible system actions</p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-sm text-foreground/80">
+                This action will permanently delete all data from the system, including vector embeddings (Qdrant), knowledge graph nodes (Neo4j), chat history (Redis), and all uploaded files.
+              </p>
+            </div>
+
+            <Button 
+              variant="destructive" 
+              onClick={handleClearData} 
+              disabled={clearing}
+              className="gap-2 bg-red-500/20 text-red-500 hover:bg-red-500/30 border border-red-500/50"
+            >
+              <Trash2 className="h-4 w-4" />
+              {clearing ? "Clearing System..." : "Clear All System Data"}
+            </Button>
+          </div>
+        </div>
+      </motion.div>
+
       {/* Other settings cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5">
         {settingsCards.map((item, i) => (
@@ -171,3 +242,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+
