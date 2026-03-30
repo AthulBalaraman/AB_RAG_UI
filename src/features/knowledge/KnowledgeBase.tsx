@@ -40,7 +40,10 @@ const postgresFields = [
 
 const mongoFields = [
   { name: "name", placeholder: "Source name (unique identifier)", type: "text" },
-  { name: "uri", placeholder: "URI (e.g. mongodb://localhost:27017)", type: "text" },
+  { name: "host", placeholder: "Host (e.g. cluster0.mongodb.net or localhost)", type: "text" },
+  { name: "port", placeholder: "Port (e.g. 27017, leave empty for Atlas)", type: "text" },
+  { name: "user", placeholder: "Username", type: "text" },
+  { name: "password", placeholder: "Password", type: "password" },
   { name: "database", placeholder: "Database name", type: "text" },
   { name: "collection", placeholder: "Collection name", type: "text" },
 ];
@@ -92,7 +95,7 @@ export default function KnowledgeBase() {
           });
           
           if (data.source_id) {
-            setSources((prev) => prev.map(s => s.id === data.source_id ? { ...s, status: data.status } : s));
+            setSources((prev) => prev.map(s => s.id === data.source_id ? { ...s, status: data.status, docs: data.docs !== undefined ? data.docs : s.docs } : s));
           }
         }
       } catch (e) {
@@ -208,7 +211,7 @@ export default function KnowledgeBase() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6 md:space-y-8 overflow-y-auto h-full">
+    <div className="p-4 md:p-6 space-y-6 md:space-y-8 overflow-y-auto h-full scrollbar-hide">
       {/* Page header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>

@@ -163,7 +163,7 @@ export default function ChatInterface() {
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 md:p-6 space-y-3 md:space-y-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 md:p-6 space-y-3 md:space-y-4 scrollbar-hide">
         {messages.map((msg, i) => (
           <motion.div
             key={msg.id}

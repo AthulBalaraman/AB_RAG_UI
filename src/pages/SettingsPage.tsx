@@ -58,7 +58,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-6 md:space-y-8 max-w-3xl overflow-y-auto h-full">
+    <div className="p-4 md:p-6 space-y-6 md:space-y-8 max-w-3xl overflow-y-auto h-full scrollbar-hide">
       <div>
         <h2 className="text-2xl font-bold text-foreground">Settings</h2>
         <p className="text-muted-foreground text-sm mt-1">Manage your AB-RAG configuration</p>
